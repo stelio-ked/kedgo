@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, itineraries, foundersQuota, promoCoupons } from "../db/schema.js";
+import { PLAN_OPTIONS, isCouponValidForPlan, parseAllowedPlans } from "../shared/plans.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { completeReferralForUser } from "./referral.js";
 
@@ -100,10 +101,19 @@ router.post("/create-checkout-session", authMiddleware, async (req: AuthRequest,
       // 1. Verificar se é um cupom promocional do admin
       try {
         const [promo] = await db
-          .select({ code: promoCoupons.code, discountCents: promoCoupons.discountCents })
+          .select({ code: promoCoupons.code, discountCents: promoCoupons.discountCents, allowedPlans: promoCoupons.allowedPlans })
           .from(promoCoupons)
           .where(and(eq(promoCoupons.code, cleanCode), eq(promoCoupons.isActive, true)))
           .limit(1);
+
+        if (promo && !isCouponValidForPlan(promo.allowedPlans, planType)) {
+          const names = parseAllowedPlans(promo.allowedPlans)
+            .map((id) => PLAN_OPTIONS.find((p) => p.id === id)?.label || id)
+            .join(", ");
+          return res.status(400).json({
+            error: `O cupom ${cleanCode} é válido apenas para: ${names}.`,
+          });
+        }
 
         if (promo) {
           validDiscount = true;

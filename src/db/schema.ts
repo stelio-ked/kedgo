@@ -73,6 +73,8 @@ export const promoCoupons = pgTable("promo_coupons", {
   discountCents: integer("discount_cents").default(1000).notNull(), // R$ 10,00 = 1000 centavos
   isActive: boolean("is_active").default(true).notNull(),
   usageCount: integer("usage_count").default(0).notNull(),
+  // Planos em que o cupom vale (ex: "annual" ou "annual,pass"). NULL = todos os planos.
+  allowedPlans: text("allowed_plans"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

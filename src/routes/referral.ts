@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { eq, and, or, sql, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, referrals, referralInvites, promoCoupons } from "../db/schema.js";
+import { parseAllowedPlans } from "../shared/plans.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { emailLimiter } from "../middleware/rateLimit.js";
 import { sendEmail, buildReferralInviteEmail } from "../services/email.js";
@@ -390,7 +391,7 @@ router.get("/validate/:code", async (req, res) => {
     // 1. Verificar se é um cupom promocional gerenciado pelo admin
     try {
       const [promo] = await db
-        .select({ code: promoCoupons.code, description: promoCoupons.description, discountCents: promoCoupons.discountCents })
+        .select({ code: promoCoupons.code, description: promoCoupons.description, discountCents: promoCoupons.discountCents, allowedPlans: promoCoupons.allowedPlans })
         .from(promoCoupons)
         .where(and(eq(promoCoupons.code, cleanCode), eq(promoCoupons.isActive, true)))
         .limit(1);
@@ -401,6 +402,7 @@ router.get("/validate/:code", async (req, res) => {
           referrerName: promo.description || `Cupom Promocional (${promo.code})`,
           isPromo: true,
           discountCents: promo.discountCents,
+          allowedPlans: parseAllowedPlans(promo.allowedPlans),
         });
       }
     } catch {

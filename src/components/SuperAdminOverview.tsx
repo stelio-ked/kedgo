@@ -29,6 +29,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { PLAN_OPTIONS, parseAllowedPlans, type PlanId } from "../shared/plans";
 
 interface SuperAdminOverviewProps {
   token?: string | null;
@@ -83,6 +84,7 @@ interface OverviewData {
     discountCents: number;
     isActive: boolean;
     usageCount: number;
+    allowedPlans?: string | null;
     createdAt: string;
   }[];
 }
@@ -111,6 +113,7 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
   const [newCouponCode, setNewCouponCode] = useState("");
   const [newCouponDesc, setNewCouponDesc] = useState("");
   const [newCouponDiscount, setNewCouponDiscount] = useState("10.00");
+  const [newCouponPlans, setNewCouponPlans] = useState<PlanId[]>([]);
   const [isCreatingCoupon, setIsCreatingCoupon] = useState(false);
 
   const fetchOverview = async () => {
@@ -199,6 +202,24 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
     } catch {}
   };
 
+  const toggleNewPlan = (id: PlanId) =>
+    setNewCouponPlans((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
+
+  // Liga/desliga um plano num cupom existente (nenhum marcado = todos os planos)
+  const handleTogglePlan = async (couponId: number, current: string | null | undefined, plan: PlanId) => {
+    if (!token) return;
+    const list = parseAllowedPlans(current);
+    const next = list.includes(plan) ? list.filter((p) => p !== plan) : [...list, plan];
+    try {
+      const res = await fetch(`/api/admin/coupons/${couponId}/plans`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ allowedPlans: next }),
+      });
+      if (res.ok) fetchOverview();
+    } catch {}
+  };
+
   const handleCreateCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCouponCode.trim() || !token) return;
@@ -215,9 +236,11 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
           code: newCouponCode.trim().toUpperCase(),
           description: newCouponDesc.trim() || `Cupom Promocional ${newCouponCode.trim().toUpperCase()}`,
           discountCents,
+          allowedPlans: newCouponPlans,
         }),
       });
       if (res.ok) {
+        setNewCouponPlans([]);
         setNewCouponCode("");
         setNewCouponDesc("");
         setNewCouponDiscount("10.00");
@@ -693,6 +716,28 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                   {isCreatingCoupon ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <span>Criar Cupom</span>}
                 </button>
               </div>
+              <div className="sm:col-span-4 flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+                  Válido para:
+                </span>
+                {PLAN_OPTIONS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => toggleNewPlan(p.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                      newCouponPlans.includes(p.id)
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+                <span className="text-[10px] text-slate-400 font-medium">
+                  {newCouponPlans.length === 0 ? "(nenhum marcado = todos os planos)" : ""}
+                </span>
+              </div>
             </form>
           </div>
 
@@ -705,6 +750,7 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                     <th className="py-3 px-4">Código</th>
                     <th className="py-3 px-4">Descrição</th>
                     <th className="py-3 px-4">Desconto</th>
+                    <th className="py-3 px-4">Válido para</th>
                     <th className="py-3 px-4 text-center">Usos</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4 text-right">Ação</th>
@@ -721,6 +767,31 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                       </td>
                       <td className="py-3 px-4 font-extrabold text-emerald-600">
                         R$ {(c.discountCents / 100).toFixed(2)}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="flex flex-wrap items-center gap-1">
+                          {PLAN_OPTIONS.map((p) => {
+                            const list = parseAllowedPlans(c.allowedPlans);
+                            const on = list.length === 0 || list.includes(p.id);
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                title={on ? `Clique para ${list.length === 0 ? "restringir a" : "remover"} ${p.label}` : `Adicionar ${p.label}`}
+                                onClick={() => handleTogglePlan(c.id, c.allowedPlans, p.id)}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
+                                  on
+                                    ? list.length === 0
+                                      ? "bg-slate-100 text-slate-500 border-slate-200"
+                                      : "bg-indigo-600 text-white border-indigo-600"
+                                    : "bg-white text-slate-300 border-slate-200 hover:text-slate-500"
+                                }`}
+                              >
+                                {p.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-center font-bold text-slate-800">
                         {c.usageCount}
