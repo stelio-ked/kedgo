@@ -75,6 +75,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   }, [isOpen]);
 
   const [discountValue, setDiscountValue] = useState<number>(10.00);
+  // Planos em que o cupom validado vale (vazio = todos)
+  const [couponPlans, setCouponPlans] = useState<string[]>([]);
 
   // Server-side verification function for discount/referral code
   const validateAndApplyCode = async (codeToValidate: string, isSilent = false) => {
@@ -97,6 +99,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         setIsDiscountApplied(true);
         const val = data.discountCents ? data.discountCents / 100 : 10.00;
         setDiscountValue(val);
+        setCouponPlans(Array.isArray(data.allowedPlans) ? data.allowedPlans : []);
         setValidatedSourceName(data.referrerName || clean);
         setCouponError("");
         try {
@@ -171,7 +174,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const basePrice = getBasePrice(selectedPlan);
   
   // Desconto unificado: R$ 10,00 ou valor customizado do cupom
-  const discountAmount = isDiscountApplied ? discountValue : 0;
+  const isCouponEligible = couponPlans.length === 0 || couponPlans.includes(selectedPlan);
+  const discountAmount = isDiscountApplied && isCouponEligible ? discountValue : 0;
+  const planLabels: Record<string, string> = {
+    pass: 'Passe Viagem',
+    annual: 'KedGo Pro Anual',
+    founders_lifetime: 'Founders Pass',
+  };
+  const eligiblePlansText = couponPlans.map((p) => planLabels[p] || p).join(', ');
   const finalPrice = Math.max(10.00, Number((basePrice - discountAmount).toFixed(2)));
 
   const handleApplyDiscount = async (e: React.FormEvent) => {
@@ -186,6 +196,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setCouponError('');
     setValidatedSourceName('');
     setDiscountValue(10.00);
+    setCouponPlans([]);
     try {
       localStorage.removeItem("kedgo_referral_code");
     } catch {}
@@ -486,7 +497,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   )}
                 </form>
 
-                {isDiscountApplied && (
+                {isDiscountApplied && !isCouponEligible && (
+                  <p className="text-[11px] font-bold text-amber-600 mt-2 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+                    <span>O cupom {discountCode} é válido apenas para: {eligiblePlansText}.</span>
+                  </p>
+                )}
+
+                {isDiscountApplied && isCouponEligible && (
                   <p className="text-[11px] font-bold text-emerald-600 mt-2 flex items-center gap-1.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
                     <span>
@@ -509,7 +527,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 pb-2">
                   <span className="text-slate-600">Total a pagar:</span>
                   <div className="flex items-baseline gap-1.5">
-                    {isDiscountApplied && (
+                    {isDiscountApplied && isCouponEligible && (
                       <span className="text-xs font-bold line-through text-slate-400">
                         R$ {basePrice.toFixed(2)}
                       </span>

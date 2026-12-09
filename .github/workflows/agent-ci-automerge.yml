@@ -1,0 +1,105 @@
+# CI duro + automerge seguro (Padrão Ked).
+# Usa a MESMA alça de verificação do desenvolvimento local (.ai-agent/helpers/verify.js), então CI e máquina
+# do dev nunca divergem. Funciona em projeto simples e em monorepo (pnpm, yarn ou npm workspaces).
+# Camadas: 1 compilador (tsc strict) e 2 linter/grafo de imports/migrações = falha dura; 3 testes = falha dura.
+# O automerge é OPT-IN: só PRs com o label "automerge" e que não alterem os guardrails.
+# Pré-requisitos no repositório (Settings):
+#   - General > "Allow auto-merge" ligado;
+#   - Branch protection/ruleset da main exigindo os checks: static, tests e ai-check.
+# O merge de fato é feito pelo GitHub quando TODOS os checks exigidos ficam verdes.
+name: agent-ci-automerge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+      - name: Instalar dependências
+        run: |
+          if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable
+          elif [ -f package-lock.json ]; then npm ci
+          elif [ -f package.json ]; then npm install
+          elif [ -f frontend/package-lock.json ]; then npm ci --prefix frontend
+          elif [ -f frontend/package.json ]; then npm install --prefix frontend
+          else echo "::notice::Nenhum package.json: etapas JS puladas."; fi
+      - name: Camadas 1 e 2 — tipos, linter, grafo de imports e migrações
+        run: node .ai-agent/helpers/verify.js --static --allow-empty
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+      - name: Instalar dependências
+        run: |
+          if [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile
+          elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable
+          elif [ -f package-lock.json ]; then npm ci
+          elif [ -f package.json ]; then npm install
+          elif [ -f frontend/package-lock.json ]; then npm ci --prefix frontend
+          elif [ -f frontend/package.json ]; then npm install --prefix frontend
+          else echo "::notice::Nenhum package.json: etapas JS puladas."; fi
+      - name: Camada 3 — testes, isolamento e build
+        run: node .ai-agent/helpers/verify.js --steps test,test:isolation,build --allow-empty
+      - name: Testes E2E (se existirem)
+        run: |
+          if node .ai-agent/helpers/verify.js --has test:e2e; then
+            npx playwright install --with-deps chromium
+            node .ai-agent/helpers/verify.js --steps test:e2e
+          else
+            echo "::notice::Sem script test:e2e."
+          fi
+
+  automerge:
+    name: automerge
+    needs: [static, tests]
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'automerge') &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # necessário para habilitar o automerge (mutation mergePullRequest)
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false   # o job não faz push; o token só é usado pelo gh
+      - name: Guardrails intactos?
+        id: guard
+        run: |
+          base="origin/${{ github.event.pull_request.base.ref }}"
+          touched=$(git diff --name-only "$base...HEAD" | grep -E '^(\.github/|\.husky/|\.ai-agent/(policy|helpers|evals|hooks)/|AGENTS\.md$)|(^|/)(eslint\.config\.js|tsconfig(\.strict)?\.json|\.dependency-cruiser\.cjs)$' || true)
+          if [ -n "$touched" ]; then
+            echo "touched=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::PR altera guardrails; automerge desligado, precisa de revisão humana:"
+            echo "$touched"
+          else
+            echo "touched=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Habilitar automerge (squash)
+        if: steps.guard.outputs.touched == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

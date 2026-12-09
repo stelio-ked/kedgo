@@ -77,6 +77,8 @@ async function startServer() {
           created_at TIMESTAMP NOT NULL DEFAULT NOW()
         );
 
+        ALTER TABLE promo_coupons ADD COLUMN IF NOT EXISTS allowed_plans TEXT;
+
         CREATE TABLE IF NOT EXISTS feedbacks (
           id SERIAL PRIMARY KEY,
           user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,

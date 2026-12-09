@@ -1,5 +1,6 @@
 node_modules/
 build/
+dist/
 coverage/
 .DS_Store
 *.log
@@ -8,3 +9,27 @@ coverage/
 uploads/
 firebase-applet-config.json
 docs/roteiro-marketing-kedgo.md
+
+# --- Padrão Ked de IA ---
+# Segredos (nunca no Git)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+# Ambiente local
+.venv/
+venv/
+__pycache__/
+*.pyc
+# Configuração pessoal do Claude Code
+.claude/settings.local.json
+CLAUDE.local.md
+# Lista de confidencialidade (nomes de clientes; nunca no Git)
+.ai-agent/policy/*.local.txt
+# Temporários do agente
+.ai-agent/work/tmp/
+# Navegador do MCP playwright
+.playwright-mcp/

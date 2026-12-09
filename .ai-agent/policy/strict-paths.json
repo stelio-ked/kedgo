@@ -1,0 +1,6 @@
+{
+  "_comentario": "Catraca: caminhos onde as regras estritas (TS estrito, ESLint estrito, grafo de imports) valem. Projeto novo: deixe [\"**\"]. Projeto existente: liste só o código novo e vá ampliando conforme o legado for refatorado.",
+  "paths": [
+    "src/shared/**"
+  ]
+}

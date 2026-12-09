@@ -2,6 +2,7 @@ import { Router } from "express";
 import { eq, inArray, sql, or, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { users, itineraries, travelers, accessLogs, promoCoupons } from "../db/schema.js";
+import { serializeAllowedPlans } from "../shared/plans.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { authLimiter } from "../middleware/rateLimit.js";
 import { saveItineraryData, mapItineraryFromDb, shouldLogAccess } from "../services/itineraryStorage.js";
@@ -229,7 +230,8 @@ router.post("/coupons", authMiddleware, async (req: AuthRequest, res) => {
   }
 
   try {
-    const { code, description, discountCents } = req.body;
+    const { code, description, discountCents, allowedPlans } = req.body;
+    const plansValue = serializeAllowedPlans(allowedPlans);
     if (!code || !code.trim()) {
       return res.status(400).json({ error: "Código do cupom é obrigatório." });
     }
@@ -243,6 +245,7 @@ router.post("/coupons", authMiddleware, async (req: AuthRequest, res) => {
         code: cleanCode,
         description: description || `Cupom Promocional ${cleanCode}`,
         discountCents: discount,
+        allowedPlans: plansValue,
         isActive: true,
       })
       .onConflictDoUpdate({
@@ -250,6 +253,7 @@ router.post("/coupons", authMiddleware, async (req: AuthRequest, res) => {
         set: {
           description: description || sql`${promoCoupons.description}`,
           discountCents: discount,
+          allowedPlans: plansValue,
           isActive: true,
         },
       })
@@ -258,6 +262,48 @@ router.post("/coupons", authMiddleware, async (req: AuthRequest, res) => {
     res.json({ success: true, coupon: newCoupon });
   } catch (err: any) {
     res.status(500).json({ error: "Erro ao salvar cupom: " + err.message });
+  }
+});
+
+// Atualiza os planos em que um cupom existente é válido (lista vazia = todos)
+router.patch("/coupons/:id/plans", authMiddleware, async (req: AuthRequest, res) => {
+  if (!db) return res.status(503).json({ error: "Banco de dados indisponível." });
+  if (!isSuperAdmin(req.user)) {
+    return res.status(403).json({ error: "Acesso restrito ao Super Administrador." });
+  }
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "ID inválido." });
+    const [updated] = await db
+      .update(promoCoupons)
+      .set({ allowedPlans: serializeAllowedPlans(req.body?.allowedPlans) })
+      .where(eq(promoCoupons.id, id))
+      .returning();
+    if (!updated) return res.status(404).json({ error: "Cupom não encontrado." });
+    res.json({ success: true, coupon: updated });
+  } catch (err: any) {
+    res.status(500).json({ error: "Erro ao atualizar planos do cupom: " + err.message });
+  }
+});
+
+// Pausar / reativar cupom
+router.put("/coupons/:id/toggle", authMiddleware, async (req: AuthRequest, res) => {
+  if (!db) return res.status(503).json({ error: "Banco de dados indisponível." });
+  if (!isSuperAdmin(req.user)) {
+    return res.status(403).json({ error: "Acesso restrito ao Super Administrador." });
+  }
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) return res.status(400).json({ error: "ID inválido." });
+    const [updated] = await db
+      .update(promoCoupons)
+      .set({ isActive: sql`NOT ${promoCoupons.isActive}` })
+      .where(eq(promoCoupons.id, id))
+      .returning();
+    if (!updated) return res.status(404).json({ error: "Cupom não encontrado." });
+    res.json({ success: true, coupon: updated });
+  } catch (err: any) {
+    res.status(500).json({ error: "Erro ao alterar status do cupom: " + err.message });
   }
 });
 
