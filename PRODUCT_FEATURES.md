@@ -44,7 +44,8 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **Como chega:** automaticamente no primeiro acesso, sem viagens.
 - **O que vê e faz:** uma saudação e duas opções: **Gerar com IA (Recomendado)** ou **Criar Manualmente**.
 - **Resultado:** a viagem passa a existir e as abas ficam preenchíveis.
-- **Experiência:** ⚠ O passo a passo de criação manual não foi explorado.
+- **Criar Manualmente:** pede só o **nome da viagem** (ex.: "Eurotrip 2026") e o botão **Criar Roteiro Manualmente**. A viagem nasce com uma parada de exemplo ("Nova Parada"), datas provisórias e hotel "a definir"; destinos, voos e atividades são adicionados depois, no ritmo da pessoa.
+- **Experiência:** logo após criar, a viagem vazia aparece como "Finalizado" e "Roteiro 100% Concluído" (0 de 0 atividades), o que confunde. ⚠ Confirmar com o público-alvo se isso deve aparecer assim.
 
 ### KedIA – Arquiteta de Roteiros
 
@@ -169,7 +170,7 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **Persona:** Organizador (e administradores da viagem).
 - **Objetivo:** gerenciar quem participa e auditar o que foi cadastrado.
 - **Como chega:** aba **Painel Admin**.
-- **O que vê e faz:** contagem de membros, despesas, destinos, voos e documentos, mais logs de auditoria e acessos. Há busca de membros, **Adicionar Usuário / Viajante**, **Editar dados e cargo** e **Excluir membro**. Os níveis de acesso citados são Administrador, Organizador, Viajante e Co-piloto.
+- **O que vê e faz:** contagem de membros, despesas, destinos, voos e documentos, mais logs de auditoria e acessos. Há busca de membros, **Adicionar Usuário / Viajante**, **Editar dados e cargo** e **Excluir membro**. Ao adicionar alguém, a pessoa informa **nome completo**, **e-mail de acesso (opcional)** e o **cargo**: Administrador (acesso total), Organizador (coordenação), Viajante (participante, o padrão), Co-piloto (edição de roteiro), Finanças (gestão financeira) ou Colaborador (dicas e notas). Cada membro mostra quem o convidou.
 - **Resultado:** quem é incluído passa a ter acesso à viagem.
 - **Experiência:** ⚠ Confirmar o que cada cargo pode fazer, e se **Excluir** pode ser desfeito (a tela fala em restaurar).
 
@@ -178,7 +179,7 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **Persona:** Organizador.
 - **Objetivo:** dar acesso ao grupo.
 - **Como chega:** menu da conta → **Membros & Viajantes** e **Compartilhar Roteiro**; botão **Compartilhar** no painel.
-- **O que vê e faz:** lista dos membros da viagem e opções de compartilhamento. ⚠ Essas duas telas não foram abertas.
+- **O que vê e faz:** o botão **Compartilhar** do painel copia o link do roteiro e mostra a confirmação "Copiado!". A lista de membros e o cadastro de novos viajantes ficam na aba **Painel Admin**. ⚠ As entradas "Membros & Viajantes" e "Compartilhar Roteiro" do menu da conta não foram abertas; confirmar se levam ao mesmo lugar, e o que a pessoa que recebe o link enxerga.
 - **Resultado:** a pessoa convidada entra pelo perfil Viajante Vinculado com o e-mail cadastrado.
 
 ### Planos, teste gratuito e pagamento
@@ -209,15 +210,17 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **Objetivo:** usar o app como preferir, mesmo sem internet.
 - **Como chega:** menu da conta.
 - **O que vê e faz:** **Modo Escuro**, **Modo Offline** e **Chave Gemini AI (Grátis)**, para usar a própria chave de IA.
-- **Resultado:** as preferências são aplicadas. ⚠ Nenhuma das três foi aberta; confirmar o que o Modo Offline libera e como obter a chave.
+- **Modo Offline:** ao ativar, aparece uma faixa avisando que o app opera offline e que passagens, bilhetes e cofre de documentos ficam disponíveis no aparelho, com o botão **Reconectar & Sincronizar** para voltar.
+- **Chave Gemini AI:** a tela **Sua Chave Gemini AI** explica que o Google AI Studio tem cota mensal gratuita e que, com a chave própria, a pessoa usa a IA sem filas nem limite de cota. Há um campo para colar a chave, o link **Obter no Google** e o botão **Salvar no Navegador**. A chave fica só no navegador, nunca é gravada no banco, e só é enviada por conexão segura para gerar roteiros e ler recibos.
+- **Resultado:** as preferências são aplicadas. ⚠ Confirmar o que acontece com a chave ao trocar de aparelho (precisa colar de novo) e o que o Modo Offline garante de fato sem internet.
 
 ### Feedback dos viajantes
 
 - **Persona:** todos.
 - **Objetivo:** dizer o que está bom ou ruim no produto.
 - **Como chega:** menu da conta ou **Configurações** → **Enviar Feedback ou Sugestão**.
-- **O que vê e faz:** escolher o tipo (sugestão, erro, dúvida, elogio) e escrever a mensagem. ⚠ O formulário não foi aberto.
-- **Resultado:** o time do KedGo! recebe e responde (Pendente, Em Análise, Resolvido).
+- **O que vê e faz:** a tela **Enviar Feedback** pede o tipo (**Sugestão**, **Erro / Bug**, **Dúvida**, **Elogio** ou **Outro**), uma nota de 1 a 5 estrelas para a experiência geral, um assunto e a **mensagem detalhada** (obrigatória; o botão só habilita depois de escrevê-la).
+- **Resultado:** o time do KedGo! recebe e responde (Pendente, Em Análise, Resolvido). O envio não foi feito nesta revisão, para não gravar dados de teste.
 
 ### Painel Super Admin (equipe do KedGo!)
 
@@ -235,4 +238,4 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - ⚠ Confirmar os planos e valores (Passe, Anual, Founders), a regra de 15 dias de teste e a recompensa de Indique & Ganhe (10 compras).
 - ⚠ Confirmar o que muda quando o plano expira e o que o Modo Offline realmente garante.
 - ⚠ O texto "Carregar Planilha (Opção B)" e o histórico de acesso para usuários comuns pedem revisão de clareza.
-- ⚠ Telas não abertas nesta revisão: Compartilhar Roteiro, Membros & Viajantes, Feedback, Chave Gemini AI, Modo Offline, criação manual de viagem, ativação de conta por e-mail e recuperação de senha.
+- ⚠ Ainda não vistas: as entradas "Membros & Viajantes" e "Compartilhar Roteiro" do menu da conta, o envio real de feedback, a ativação de conta por e-mail e a recuperação de senha (dependem de e-mail, ausente no ambiente de teste).
