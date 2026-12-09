@@ -1,0 +1,7 @@
+{
+  "_comentario": "Opcional. Copie para verify.json. Sem este arquivo o kit detecta workspaces (pnpm-workspace.yaml / package.json) sozinho.",
+  "targets": ["apps/api", "apps/web"],
+  "migrationsDirs": ["packages/db/migrations"],
+  "baseRef": "origin/main",
+  "includeRoot": false
+}
