@@ -7,7 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from _policy import deny, load_patterns, matches, project_root, rel_path  # noqa: E402
 
-ALLOWED = {".env.example", ".env.sample", ".env.template"}
+# .env.test é do KedGo: só valores fictícios do Postgres de teste local (liberado pelo dev).
+ALLOWED = {".env.example", ".env.sample", ".env.template", ".env.test"}
 
 
 def sensitive(root, patterns, path):
