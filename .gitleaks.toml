@@ -1,0 +1,12 @@
+# Configuração do gitleaks (usada pelo job ai-check, versão 8.18.4). Mantém as regras padrão.
+title = "KedGo gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+# src/utils/firebase.ts só tem a configuração web do Firebase, pública por desenho
+# (vai no bundle do navegador); a proteção real vem das regras e dos domínios
+# autorizados no console do Firebase.
+description = "Configuração web do Firebase (pública por desenho)"
+paths = ['''src/utils/firebase\.ts''']
