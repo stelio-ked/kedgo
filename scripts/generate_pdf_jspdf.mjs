@@ -282,16 +282,14 @@ function createPdf() {
   // Ensure public and dist folders exist
   const outputPublic = path.resolve('public', 'Roteiro_Divulgacao_KedGo.pdf');
   const outputDist = path.resolve('dist', 'Roteiro_Divulgacao_KedGo.pdf');
-  const outputRoot = path.resolve('Roteiro_Divulgacao_KedGo.pdf');
 
   const pdfBytes = doc.output('arraybuffer');
   fs.writeFileSync(outputPublic, Buffer.from(pdfBytes));
-  fs.writeFileSync(outputRoot, Buffer.from(pdfBytes));
   if (fs.existsSync('dist')) {
     fs.writeFileSync(outputDist, Buffer.from(pdfBytes));
   }
 
-  console.log('PDF gerado com sucesso em:', outputRoot);
+  console.log('PDF gerado com sucesso em:', outputPublic);
 }
 
 createPdf();
