@@ -9,8 +9,12 @@ import { completeReferralForUser } from "./referral.js";
 
 const router = Router();
 
-// Initialize Stripe with secret key from environment or fallback
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY || "sk_test_placeholder";
+// Chave secreta da Stripe vem só do ambiente (nunca no código). Sem ela o servidor sobe,
+// mas qualquer chamada à Stripe falha com erro de autenticação.
+if (!process.env.STRIPE_SECRET_KEY) {
+  console.warn("[stripe] STRIPE_SECRET_KEY não definida: pagamentos indisponíveis.");
+}
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY || "chave-nao-configurada";
 const stripe = new Stripe(stripeSecretKey);
 
 function getAppUrl(req: any): string {
