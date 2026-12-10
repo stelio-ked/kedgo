@@ -27,6 +27,7 @@ import {
   Eye,
   Send,
   Calendar,
+  Pencil,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { PLAN_OPTIONS, parseAllowedPlans, type PlanId } from "../shared/plans";
@@ -115,6 +116,8 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
   const [newCouponDiscount, setNewCouponDiscount] = useState("10.00");
   const [newCouponPlans, setNewCouponPlans] = useState<PlanId[]>([]);
   const [isCreatingCoupon, setIsCreatingCoupon] = useState(false);
+  // Cupom cujos planos estão sendo editados na tabela (null = nenhum)
+  const [editingPlansId, setEditingPlansId] = useState<number | null>(null);
 
   const fetchOverview = async () => {
     if (!token) {
@@ -742,6 +745,9 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
           </div>
 
           {/* Coupons List */}
+          <p className="text-[11px] font-medium text-slate-500 px-1">
+            Para escolher em quais planos um cupom vale, use o botão <strong>Editar planos</strong> na linha dele.
+          </p>
           <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -769,29 +775,57 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                         R$ {(c.discountCents / 100).toFixed(2)}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="flex flex-wrap items-center gap-1">
-                          {PLAN_OPTIONS.map((p) => {
-                            const list = parseAllowedPlans(c.allowedPlans);
-                            const on = list.length === 0 || list.includes(p.id);
-                            return (
-                              <button
-                                key={p.id}
-                                type="button"
-                                title={on ? `Clique para ${list.length === 0 ? "restringir a" : "remover"} ${p.label}` : `Adicionar ${p.label}`}
-                                onClick={() => handleTogglePlan(c.id, c.allowedPlans, p.id)}
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer ${
-                                  on
-                                    ? list.length === 0
-                                      ? "bg-slate-100 text-slate-500 border-slate-200"
-                                      : "bg-indigo-600 text-white border-indigo-600"
-                                    : "bg-white text-slate-300 border-slate-200 hover:text-slate-500"
-                                }`}
-                              >
-                                {p.label}
-                              </button>
-                            );
-                          })}
-                        </div>
+                        {editingPlansId === c.id ? (
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {PLAN_OPTIONS.map((p) => {
+                                const selected = parseAllowedPlans(c.allowedPlans).includes(p.id);
+                                return (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    data-testid={`chip-plano-${p.id}-cupom-${c.id}`}
+                                    onClick={() => handleTogglePlan(c.id, c.allowedPlans, p.id)}
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border transition cursor-pointer flex items-center gap-1 ${
+                                      selected
+                                        ? "bg-indigo-600 text-white border-indigo-600"
+                                        : "bg-white text-slate-500 border-slate-300 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    {selected && <Check className="w-3 h-3" />}
+                                    {p.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <p
+                              data-testid={`dica-planos-cupom-${c.id}`}
+                              className="text-[10px] font-medium text-slate-400"
+                            >
+                              {parseAllowedPlans(c.allowedPlans).length === 0
+                                ? "Nenhum plano marcado: o cupom vale para todos."
+                                : "Marque os planos em que o cupom vale."}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-1">
+                            {parseAllowedPlans(c.allowedPlans).length === 0 ? (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-slate-100 text-slate-500 border-slate-200">
+                                Todos os planos
+                              </span>
+                            ) : (
+                              PLAN_OPTIONS.filter((p) => parseAllowedPlans(c.allowedPlans).includes(p.id)).map((p) => (
+                                <span
+                                  key={p.id}
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-bold border bg-indigo-600 text-white border-indigo-600"
+                                >
+                                  {p.label}
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-center font-bold text-slate-800">
                         {c.usageCount}
@@ -804,16 +838,38 @@ export const SuperAdminOverview: React.FC<SuperAdminOverviewProps> = ({
                         )}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => handleToggleCoupon(c.id)}
-                          className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
-                            c.isActive
-                              ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                              : "bg-emerald-600 hover:bg-emerald-700 text-white"
-                          }`}
-                        >
-                          {c.isActive ? "Pausar" : "Ativar"}
-                        </button>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            data-testid={`btn-editar-planos-cupom-${c.id}`}
+                            onClick={() => setEditingPlansId(editingPlansId === c.id ? null : c.id)}
+                            className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
+                              editingPlansId === c.id
+                                ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                                : "bg-white hover:bg-slate-100 text-slate-700 border border-slate-200"
+                            }`}
+                          >
+                            {editingPlansId === c.id ? (
+                              <>
+                                <Check className="w-3 h-3" /> Concluir
+                              </>
+                            ) : (
+                              <>
+                                <Pencil className="w-3 h-3" /> Editar planos
+                              </>
+                            )}
+                          </button>
+                          <button
+                            onClick={() => handleToggleCoupon(c.id)}
+                            className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
+                              c.isActive
+                                ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                                : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                            }`}
+                          >
+                            {c.isActive ? "Pausar" : "Ativar"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

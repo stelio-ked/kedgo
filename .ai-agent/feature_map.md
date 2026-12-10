@@ -8,6 +8,7 @@
 
 | Módulo | O que a pessoa faz | Rota | Seletores DOM (`data-testid`) | Componente principal | Verificação |
 | --- | --- | --- | --- | --- | --- |
+| Painel Super Admin → Cupons Promocionais | Cria cupons, escolhe em quais planos valem (Editar planos / Concluir), pausa e reativa | `/` (botão da coroa no cabeçalho; sem rota própria) | `btn-editar-planos-cupom-<id>`, `chip-plano-<plano>-cupom-<id>`, `dica-planos-cupom-<id>` | `src/components/SuperAdminOverview.tsx` | playwright: abrir aba Cupons, Editar planos, marcar Pro Anual, Concluir; recarregar e conferir |
 | EXEMPLO Autenticação | Entra na conta | `/login` | `input-email`, `input-password`, `btn-submit` | `src/features/auth/LoginForm.tsx` | playwright: fluxo de login |
 | EXEMPLO Projetos | Vê e cria projetos | `/dashboard/projects` | `project-card`, `btn-create-project` | `src/features/projects/ProjectList.tsx` | playwright: lista e criação |
 
