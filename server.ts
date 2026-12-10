@@ -38,6 +38,13 @@ async function startServer() {
         ALTER TABLE itineraries ADD COLUMN IF NOT EXISTS pass_purchased BOOLEAN DEFAULT FALSE;
         ALTER TABLE activities ADD COLUMN IF NOT EXISTS type TEXT;
 
+        CREATE TABLE IF NOT EXISTS processed_stripe_sessions (
+          session_id TEXT PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          plan_type TEXT NOT NULL,
+          processed_at TIMESTAMP NOT NULL DEFAULT NOW()
+        );
+
         CREATE TABLE IF NOT EXISTS founders_quota (
           id SERIAL PRIMARY KEY,
           total_limit INTEGER NOT NULL DEFAULT 200,
@@ -134,6 +141,8 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // O webhook da Stripe precisa do corpo cru para conferir a assinatura: vem antes do express.json.
+  app.use("/api/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }));
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
