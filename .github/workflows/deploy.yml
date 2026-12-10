@@ -46,13 +46,12 @@ jobs:
           EASYPANEL_WEBHOOK: ${{ secrets.EASYPANEL_DEPLOY_WEBHOOK }}
         run: |
           if [ -z "$EASYPANEL_WEBHOOK" ]; then
-            echo "Aviso: EASYPANEL_DEPLOY_WEBHOOK não configurado nos Secrets do GitHub. O deploy automático via Webhook foi pulado."
-            echo "Para habilitar, adicione o segredo EASYPANEL_DEPLOY_WEBHOOK com a URL gerada pelo Easypanel."
-            exit 0
+            echo "::error title=Deploy não disparado::O segredo EASYPANEL_DEPLOY_WEBHOOK não está configurado nos Secrets do GitHub, então a versão NÃO foi publicada. Adicione o segredo com a URL do Gatilho de Implantação do Easypanel."
+            exit 1
           fi
           echo "Disparando deploy automático no Easypanel..."
-          curl -X POST "$EASYPANEL_WEBHOOK" \
+          curl --silent --show-error --fail --max-time 30 --retry 2 --retry-delay 5 \
+            -X POST "$EASYPANEL_WEBHOOK" \
             -H "Content-Type: application/json" \
-            -d '{"ref": "${{ github.ref }}", "repository": "${{ github.repository }}"}' \
-            --fail
-          echo "Deploy enviado com sucesso!"
+            -d '{"ref": "${{ github.ref }}", "repository": "${{ github.repository }}"}'
+          echo "Deploy enviado ao Easypanel. Acompanhe o andamento em Implantações no painel."
