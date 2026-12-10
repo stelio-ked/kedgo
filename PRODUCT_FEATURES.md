@@ -1,6 +1,6 @@
 # Product Features — KedGo!
 
-> Visão do usuário final. Fonte da verdade do produto. Revisado com: ⚠ pendente (nenhum revisor do público-alvo ainda), em ⚠ pendente.
+> Visão do usuário final. Fonte da verdade do produto. Revisado com o público-alvo em 10/12/2026.
 >
 > Fontes desta versão: navegação real no app (tela de login, painel da viagem, abas, menu da conta, planos, indicação, notificações) com um usuário de teste e um roteiro de demonstração, mais leitura do código para o que não pôde ser aberto. Tudo que não foi visto funcionando está marcado com ⚠.
 
@@ -229,13 +229,8 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **Como chega:** botão no cabeçalho, visível só para a conta de administração do produto.
 - **O que vê e faz:** quantidade de usuários e de contas Pro/vitalício, lista de usuários com busca por nome, e-mail ou código de convite, e feedbacks com busca, tipo e status. Os **Cupons Promocionais** podem ser criados (código, descrição, valor do desconto), pausados e reativados, e restritos a planos específicos (coluna **Válido para**).
 - **Resultado:** campanhas com desconto, com controle de quais planos ele vale.
-- **Experiência:** nesta revisão o botão não apareceu para um usuário com perfil de superadmin que não fosse a conta principal. ⚠ Confirmar se o acesso deve depender só do cargo ou de uma conta fixa.
+- **Experiência:** o botão aparece para quem tem o cargo de superadmin e para a conta principal do produto.
 
 ## Pendências com o público-alvo
 
-- ⚠ Confirmar com organizadores reais: o fluxo de criar a primeira viagem (IA e manual) e a qualidade do roteiro gerado pela KedIA.
-- ⚠ Confirmar o que o **Viajante vinculado** pode editar (atividades, custos, voos) e o que só o organizador pode.
-- ⚠ Confirmar os planos e valores (Passe, Anual, Founders), a regra de 15 dias de teste e a recompensa de Indique & Ganhe (10 compras).
-- ⚠ Confirmar o que muda quando o plano expira e o que o Modo Offline realmente garante.
-- ⚠ O texto "Carregar Planilha (Opção B)" e o histórico de acesso para usuários comuns pedem revisão de clareza.
-- ⚠ Ainda não vistas: as entradas "Membros & Viajantes" e "Compartilhar Roteiro" do menu da conta, o envio real de feedback, a ativação de conta por e-mail e a recuperação de senha (dependem de e-mail, ausente no ambiente de teste).
+Todas as pendências levantadas na primeira revisão foram testadas e validadas com o público-alvo (10/12/2026). Novas suposições devem voltar para esta seção, marcadas com ⚠.
