@@ -24,6 +24,7 @@ import { Traveler, Destination, CostItem } from "../types";
 import { jsPDF } from "jspdf";
 import SettingsPassword from "./SettingsPassword";
 import { formatCostDate } from "../utils";
+import { isSuperAdminUser } from "../shared/roles";
 
 interface AccessLog {
   id: number;
@@ -37,7 +38,7 @@ interface AccessLog {
 interface SettingsTabProps {
   itineraryId: string | number;
   isTravelerMode?: boolean;
-  currentUser?: { email?: string; name?: string; id?: number } | null;
+  currentUser?: { email?: string; name?: string; id?: number; role?: string } | null;
   travelers?: Traveler[];
   destinations?: Destination[];
   costs?: CostItem[];
@@ -66,7 +67,7 @@ export default function SettingsTab({
   const [error, setError] = useState("");
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
-  const isSuperAdmin = (currentUser?.email?.toLowerCase().trim() === "theoked25@gmail.com") || (currentUser?.id === 1);
+  const isSuperAdmin = isSuperAdminUser(currentUser);
 
   const userEmailNormalized = currentUser?.email?.toLowerCase().trim() || "";
   const currentUserTraveler = userEmailNormalized 

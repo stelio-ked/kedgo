@@ -31,6 +31,7 @@ import { canDeleteEntity } from "../utils";
 import { hasVisitorApiKey } from "../utils/geminiClient";
 import KedGoLogo from "./KedGoLogo";
 import ApiKeyModal from "./ApiKeyModal";
+import { isSuperAdminUser } from "../shared/roles";
 
 interface HeaderProps {
   isOffline: boolean;
@@ -57,7 +58,7 @@ interface HeaderProps {
   favoriteItineraryId?: string | number | null;
   onSetFavoriteItinerary?: (id: string | number) => void;
   isTravelerMode?: boolean;
-  currentUser?: { name?: string; email?: string; id?: number } | null;
+  currentUser?: { name?: string; email?: string; id?: number; role?: string } | null;
   unreadChatCount?: number;
   onOpenChatTab?: () => void;
   onOpenReferralModal?: () => void;
@@ -101,7 +102,7 @@ export default function Header({
   onOpenSuperAdminOverview,
   canCreateItinerary = true,
 }: HeaderProps) {
-  const isSuperAdmin = (currentUser?.email?.toLowerCase().trim() === "theoked25@gmail.com") || ((currentUser as any)?.id === 1);
+  const isSuperAdmin = isSuperAdminUser(currentUser);
   const [showTravelersModal, setShowTravelersModal] = useState(false);
   const [showNotificationsDropdown, setShowNotificationsDropdown] = useState(false);
   const [showSettingsDropdown, setShowSettingsDropdown] = useState(false);
