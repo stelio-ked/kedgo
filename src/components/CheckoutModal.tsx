@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { 
+import { isPlanEligible, priceAfterCoupon } from "../shared/plans";
+import {
   CreditCard, 
   QrCode, 
   Check, 
@@ -174,7 +175,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const basePrice = getBasePrice(selectedPlan);
   
   // Desconto unificado: R$ 10,00 ou valor customizado do cupom
-  const isCouponEligible = couponPlans.length === 0 || couponPlans.includes(selectedPlan);
+  const isCouponEligible = isPlanEligible(couponPlans, selectedPlan);
   const discountAmount = isDiscountApplied && isCouponEligible ? discountValue : 0;
   const planLabels: Record<string, string> = {
     pass: 'Passe Viagem',
@@ -182,7 +183,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     founders_lifetime: 'Founders Pass',
   };
   const eligiblePlansText = couponPlans.map((p) => planLabels[p] || p).join(', ');
-  const finalPrice = Math.max(10.00, Number((basePrice - discountAmount).toFixed(2)));
+  const finalPrice = priceAfterCoupon(basePrice, discountAmount, true);
 
   const handleApplyDiscount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -308,10 +309,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     <div className="mt-3 pt-3 border-t border-slate-100">
                       <div className="text-sm font-black text-[#D95D39] flex items-baseline gap-1">
-                        {isDiscountApplied ? (
+                        {isDiscountApplied && isPlanEligible(couponPlans, 'pass') ? (
                           <>
                             <span className="text-[11px] font-semibold line-through text-slate-400">R$ 29,90</span>
-                            <span>R$ {(29.90 - discountValue).toFixed(2)}</span>
+                            <span>R$ {priceAfterCoupon(29.90, discountValue, true).toFixed(2)}</span>
                           </>
                         ) : (
                           <span>R$ 29,90</span>
@@ -348,10 +349,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     <div className="mt-3 pt-3 border-t border-emerald-100">
                       <div className="text-sm font-black text-emerald-700 flex items-baseline gap-1">
-                        {isDiscountApplied ? (
+                        {isDiscountApplied && isPlanEligible(couponPlans, 'annual') ? (
                           <>
                             <span className="text-[11px] font-semibold line-through text-slate-400">R$ 79,90</span>
-                            <span>R$ {(79.90 - discountValue).toFixed(2)}</span>
+                            <span>R$ {priceAfterCoupon(79.90, discountValue, true).toFixed(2)}</span>
                           </>
                         ) : (
                           <span>R$ 79,90</span>
@@ -389,10 +390,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                     <div className="mt-3 pt-3 border-t border-slate-100">
                       <div className="text-sm font-black text-[#1E3A5F] flex items-baseline gap-1">
-                        {isDiscountApplied ? (
+                        {isDiscountApplied && isPlanEligible(couponPlans, 'founders_lifetime') ? (
                           <>
                             <span className="text-[11px] font-semibold line-through text-slate-400">R$ 149,90</span>
-                            <span>R$ {(149.90 - discountValue).toFixed(2)}</span>
+                            <span>R$ {priceAfterCoupon(149.90, discountValue, true).toFixed(2)}</span>
                           </>
                         ) : (
                           <span>R$ 149,90</span>

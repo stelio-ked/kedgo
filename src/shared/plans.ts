@@ -29,3 +29,18 @@ export function isCouponValidForPlan(raw: string | null | undefined, plan: strin
   const list = parseAllowedPlans(raw);
   return list.length === 0 || list.includes(plan as PlanId);
 }
+
+// Versão para quem já tem a lista de planos (ex.: resposta da API). Lista vazia = vale para todos.
+export function isPlanEligible(allowedPlans: readonly string[], plan: string): boolean {
+  return allowedPlans.length === 0 || allowedPlans.includes(plan);
+}
+
+// Menor valor cobrado por qualquer plano (mesmo piso aplicado no servidor: R$ 10,00).
+export const MIN_CHARGE_REAIS = 10;
+
+// Preço exibido após o cupom. Se o cupom não vale para o plano, o preço não muda;
+// se vale, nunca fica abaixo do piso de cobrança (evita preço negativo na tela).
+export function priceAfterCoupon(basePrice: number, discount: number, eligible: boolean): number {
+  if (!eligible) return basePrice;
+  return Math.max(MIN_CHARGE_REAIS, Number((basePrice - discount).toFixed(2)));
+}
