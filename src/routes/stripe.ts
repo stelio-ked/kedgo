@@ -2,10 +2,11 @@ import { Router } from "express";
 import Stripe from "stripe";
 import { eq, and, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { users, itineraries, foundersQuota, promoCoupons } from "../db/schema.js";
+import { users, itineraries, foundersQuota, promoCoupons, processedStripeSessions } from "../db/schema.js";
 import { PLAN_OPTIONS, isCouponValidForPlan, parseAllowedPlans } from "../shared/plans.js";
 import { authMiddleware, AuthRequest } from "../middleware/auth.js";
 import { completeReferralForUser } from "./referral.js";
+import { parseActivatablePlan, isSessionFresh, sessionBelongsToUser } from "../shared/stripeSessions.js";
 
 const router = Router();
 
@@ -214,6 +215,50 @@ router.post("/create-checkout-session", authMiddleware, async (req: AuthRequest,
   }
 });
 
+type ActivationResult = "activated" | "already_processed" | "invalid" | "expired";
+
+// Ativa o plano de uma sessão paga uma única vez. Verificação da sessão e webhook
+// usam esta mesma função: o primeiro a chegar ativa, os demais só confirmam.
+async function activatePaidSession(session: Stripe.Checkout.Session): Promise<ActivationResult> {
+  const userId = Number(session.metadata?.userId);
+  const planType = parseActivatablePlan(session.metadata?.planType);
+  const itineraryId = session.metadata?.itineraryId;
+
+  if (!userId || isNaN(userId) || userId <= 0 || !planType) return "invalid";
+  if (!isSessionFresh(session.created)) return "expired";
+
+  const claimed = await db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(processedStripeSessions)
+      .values({ sessionId: session.id, userId, planType })
+      .onConflictDoNothing()
+      .returning({ sessionId: processedStripeSessions.sessionId });
+    if (inserted.length === 0) return false;
+
+    if (planType === "founders_lifetime" || planType === "pro_lifetime") {
+      await tx.update(users).set({ planType: "founders_lifetime", isLifetimePro: true }).where(eq(users.id, userId));
+      await tx.update(foundersQuota).set({
+        soldUnits: sql`${foundersQuota.soldUnits} + 1`,
+        updatedAt: new Date(),
+      });
+    } else if (planType === "annual") {
+      const oneYearFromNow = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+      await tx.update(users).set({ planType: "annual", isAnnualPro: true, annualExpiresAt: oneYearFromNow }).where(eq(users.id, userId));
+    } else if (planType === "pass") {
+      await tx.update(users).set({ planType: "pass" }).where(eq(users.id, userId));
+      if (itineraryId && !isNaN(Number(itineraryId))) {
+        await tx.update(itineraries).set({ passPurchased: true }).where(eq(itineraries.id, Number(itineraryId)));
+      }
+    }
+    return true;
+  });
+
+  if (!claimed) return "already_processed";
+  // Ativar a indicação para o usuário que realizou a compra
+  await completeReferralForUser(userId);
+  return "activated";
+}
+
 // ─── GET /api/stripe/verify-session/:sessionId ──────────────────────────────
 router.get("/verify-session/:sessionId", authMiddleware, async (req: AuthRequest, res) => {
   try {
@@ -221,104 +266,62 @@ router.get("/verify-session/:sessionId", authMiddleware, async (req: AuthRequest
     if (!sessionId) return res.status(400).json({ error: "Session ID é obrigatório." });
 
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-    
+
+    if (!sessionBelongsToUser(session.metadata?.userId, req.user?.id)) {
+      return res.status(403).json({ error: "Esta compra não pertence à sua conta." });
+    }
+
     if (session.payment_status === "paid") {
-      const userId = Number(session.metadata?.userId);
-      const planType = session.metadata?.planType as 'pass' | 'annual' | 'founders_lifetime' | 'pro_lifetime';
-      const itineraryId = session.metadata?.itineraryId;
-
-      if (userId && !isNaN(userId) && userId > 0) {
-        if (planType === "founders_lifetime" || planType === "pro_lifetime") {
-          await db.update(users).set({ 
-            planType: "founders_lifetime", 
-            isLifetimePro: true 
-          }).where(eq(users.id, userId));
-
-          // Increment sold units in founders quota
-          await db.update(foundersQuota).set({
-            soldUnits: sql`${foundersQuota.soldUnits} + 1`,
-            updatedAt: new Date(),
-          });
-        } else if (planType === "annual") {
-          const oneYearFromNow = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-          await db.update(users).set({ 
-            planType: "annual", 
-            isAnnualPro: true, 
-            annualExpiresAt: oneYearFromNow 
-          }).where(eq(users.id, userId));
-        } else if (planType === "pass") {
-          await db.update(users).set({ planType: "pass" }).where(eq(users.id, userId));
-          if (itineraryId && !isNaN(Number(itineraryId))) {
-            await db.update(itineraries).set({ passPurchased: true }).where(eq(itineraries.id, Number(itineraryId)));
-          }
-        }
-        // Ativar a indicação para o usuário que realizou a compra
-        await completeReferralForUser(userId);
+      const result = await activatePaidSession(session);
+      if (result === "invalid" || result === "expired") {
+        return res.json({ verified: true, paid: true, activated: false, message: "Pagamento confirmado, mas não foi possível ativar o plano automaticamente. Fale com o suporte." });
       }
-
-      return res.json({ verified: true, paid: true, planType, message: "Pagamento verificado com sucesso!" });
+      return res.json({
+        verified: true,
+        paid: true,
+        planType: session.metadata?.planType,
+        message: "Pagamento verificado com sucesso!",
+      });
     }
 
     res.json({ verified: true, paid: false, message: "Pagamento ainda pendente." });
   } catch (err: any) {
     console.error("[Stripe Verify Session Error]", err.message);
-    res.status(500).json({ error: "Erro ao verificar pagamento: " + err.message });
+    res.status(500).json({ error: "Erro ao verificar pagamento. Tente novamente em instantes." });
   }
 });
 
 // ─── POST /api/stripe/webhook ────────────────────────────────────────────────
+// Só aceita eventos com assinatura válida. Sem STRIPE_WEBHOOK_SECRET a rota fica desligada.
 router.post("/webhook", async (req, res) => {
-  const sig = req.headers["stripe-signature"];
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-  let event: Stripe.Event;
-
-  try {
-    if (webhookSecret && sig) {
-      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
-    } else {
-      event = req.body;
-    }
-  } catch (err: any) {
-    console.error("[Stripe Webhook Signature Error]", err.message);
-    return res.status(400).send(`Webhook Error: ${err.message}`);
+  if (!webhookSecret) {
+    return res.status(503).json({ error: "Webhook não configurado." });
   }
 
-  if (event.type === "checkout.session.completed") {
+  const sig = req.headers["stripe-signature"];
+  if (!sig || !Buffer.isBuffer(req.body)) {
+    return res.status(400).send("Webhook Error: assinatura ausente.");
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+  } catch (err: any) {
+    console.error("[Stripe Webhook Signature Error]", err.message);
+    return res.status(400).send("Webhook Error: assinatura inválida.");
+  }
+
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const userId = Number(session.metadata?.userId);
-    const planType = session.metadata?.planType as 'pass' | 'annual' | 'founders_lifetime' | 'pro_lifetime';
-    const itineraryId = session.metadata?.itineraryId;
-
-    if (userId && !isNaN(userId) && userId > 0) {
+    if (session.payment_status === "paid") {
       try {
-        if (planType === "founders_lifetime" || planType === "pro_lifetime") {
-          await db.update(users).set({ 
-            planType: "founders_lifetime", 
-            isLifetimePro: true 
-          }).where(eq(users.id, userId));
-
-          await db.update(foundersQuota).set({
-            soldUnits: sql`${foundersQuota.soldUnits} + 1`,
-            updatedAt: new Date(),
-          });
-        } else if (planType === "annual") {
-          const oneYearFromNow = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-          await db.update(users).set({ 
-            planType: "annual", 
-            isAnnualPro: true, 
-            annualExpiresAt: oneYearFromNow 
-          }).where(eq(users.id, userId));
-        } else if (planType === "pass") {
-          await db.update(users).set({ planType: "pass" }).where(eq(users.id, userId));
-          if (itineraryId && !isNaN(Number(itineraryId))) {
-            await db.update(itineraries).set({ passPurchased: true }).where(eq(itineraries.id, Number(itineraryId)));
-          }
-        }
-        await completeReferralForUser(userId);
-        console.log(`[Stripe Webhook] Plan ${planType} granted to user ID ${userId}`);
+        const result = await activatePaidSession(session);
+        console.log(`[Stripe Webhook] Sessão ${session.id}: ${result}`);
       } catch (err: any) {
         console.error("[Stripe Webhook DB Error]", err.message);
+        // Erro nosso: a Stripe tenta de novo mais tarde.
+        return res.status(500).json({ error: "Falha ao processar o evento." });
       }
     }
   }
@@ -327,4 +330,3 @@ router.post("/webhook", async (req, res) => {
 });
 
 export default router;
-

@@ -416,4 +416,10 @@ export const foundersQuota = pgTable("founders_quota", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-
+// Sessões de pagamento da Stripe já aplicadas: impede ativar o mesmo pagamento duas vezes
+export const processedStripeSessions = pgTable("processed_stripe_sessions", {
+  sessionId: text("session_id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  planType: text("plan_type").notNull(),
+  processedAt: timestamp("processed_at").defaultNow().notNull(),
+});
