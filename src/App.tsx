@@ -3149,6 +3149,7 @@ export default function App() {
               isTravelerMode={isTravelerMode}
               currentUser={currentUser}
               isAdmin={isAdmin}
+              isOwner={isOwner}
               travelers={activeTravelers}
               destinations={activeDestinations}
               costs={activeCosts}

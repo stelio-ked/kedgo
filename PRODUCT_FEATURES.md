@@ -161,9 +161,9 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
   - **Gerar PDF Consolidado** com roteiro, atividades, diários e finanças, para imprimir ou levar offline;
   - **Central de Feedback** (sugestões, erros, dúvidas, elogios) com **Enviar Feedback ou Sugestão**;
   - **Modo Econômico de IA**;
-  - **Histórico de Acesso do Sistema** (quem acessou e se foi autorizado), indicado para administradores.
+  - **Histórico de Acesso do Sistema** (quem acessou e se foi autorizado), visível só para quem criou o roteiro.
 - **Resultado:** a pessoa mantém a conta e leva o roteiro em PDF.
-- **Experiência:** o histórico de acesso aparece para um usuário comum nesta tela, mesmo dizendo ser exclusivo de administradores. ⚠ Confirmar se isso é esperado.
+- **Experiência:** o histórico de acesso aparece só para quem criou o roteiro; os demais veem um aviso de que ele é restrito a quem criou o roteiro.
 
 ### Painel Admin da viagem
 
