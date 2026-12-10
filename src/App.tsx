@@ -3215,7 +3215,6 @@ export default function App() {
           <p>© 2026 KedGo!. Seu Roteiro Personalizado para {activeTravelers.length} {activeTravelers.length === 1 ? 'Viajante' : 'Viajantes'}.</p>
           <div className="flex gap-4">
             <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Sincronizado</span>
-            <span className="inline-flex items-center gap-1 text-indigo-400 font-bold">Local Host: 3000 Active</span>
           </div>
         </div>
       </footer>
