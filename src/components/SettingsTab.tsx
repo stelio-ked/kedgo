@@ -45,6 +45,7 @@ interface SettingsTabProps {
   ecoMode?: boolean;
   onToggleEcoMode?: () => void;
   isAdmin?: boolean;
+  isOwner?: boolean;
   onOpenFeedbackModal?: () => void;
   onOpenSuperAdminOverview?: () => void;
 }
@@ -59,6 +60,7 @@ export default function SettingsTab({
   ecoMode = false,
   onToggleEcoMode,
   isAdmin: isAdminProp,
+  isOwner = false,
   onOpenFeedbackModal,
   onOpenSuperAdminOverview
 }: SettingsTabProps) {
@@ -77,6 +79,8 @@ export default function SettingsTab({
   const isUserAdminRole = ["administrador", "organizador", "criador", "proprietário", "admin"].includes(userRole.toLowerCase().trim());
   const calculatedIsAdmin = !isTravelerMode && !!currentUser && (isUserAdminRole || userRole !== "Viajante" || !currentUserTraveler);
   const isAdmin = isAdminProp !== undefined ? isAdminProp : calculatedIsAdmin;
+  // O servidor só entrega o histórico de acessos a quem criou o roteiro.
+  const canSeeAccessLog = isOwner;
 
   const fetchLogs = async () => {
     if (!itineraryId) return;
@@ -103,10 +107,10 @@ export default function SettingsTab({
   };
 
   useEffect(() => {
-    if (isAdmin) {
+    if (canSeeAccessLog) {
       fetchLogs();
     }
-  }, [itineraryId, userRole]);
+  }, [itineraryId, userRole, canSeeAccessLog]);
 
   const exportConsolidatedPDF = () => {
     setIsGeneratingPdf(true);
@@ -744,7 +748,7 @@ export default function SettingsTab({
       {/* ACCESS LOG HISTORY SECTION */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-105 p-6 md:p-8">
         
-        {isAdmin ? (
+        {canSeeAccessLog ? (
           <>
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div>
@@ -753,7 +757,7 @@ export default function SettingsTab({
                   Histórico de Acesso do Sistema
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Exclusivo para Administradores. Monitore quais usuários acessaram ou tentaram visualizar as informações sigilosas do roteiro.
+                  Exclusivo para quem criou o roteiro. Monitore quais usuários acessaram ou tentaram visualizar as informações sigilosas do roteiro.
                 </p>
               </div>
               <button 
@@ -836,7 +840,7 @@ export default function SettingsTab({
             <div className="space-y-1">
               <h4 className="font-extrabold text-slate-800 text-sm">Histórico de Auditoria Segura</h4>
               <p className="text-xs text-slate-500 leading-relaxed">
-                As métricas de acesso do servidor e controle de IP do roteiro são dados sigilosos monitorados exclusivamente por usuários com permissão de <strong className="text-indigo-600">Administrador</strong> do grupo de viagem.
+                As métricas de acesso do servidor e controle de IP do roteiro são dados sigilosos monitorados exclusivamente por quem <strong className="text-indigo-600">criou o roteiro</strong>.
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
