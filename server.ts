@@ -139,6 +139,12 @@ async function startServer() {
   }
 
   const app = express();
+
+  // Em produção o app roda atrás do proxy do Easypanel (1 salto): sem isso o limite de
+  // tentativas enxerga o IP do proxy e todos os usuários dividem o mesmo limite.
+  if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+  }
   const PORT = 3000;
 
   // O webhook da Stripe precisa do corpo cru para conferir a assinatura: vem antes do express.json.
