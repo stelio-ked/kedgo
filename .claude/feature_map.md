@@ -9,6 +9,7 @@
 | Módulo | O que a pessoa faz | Rota | Seletores DOM (`data-testid`) | Componente principal | Verificação |
 | --- | --- | --- | --- | --- | --- |
 | Painel Super Admin → Cupons Promocionais | Cria cupons, escolhe em quais planos valem (Editar planos / Concluir), pausa e reativa | `/` (botão da coroa no cabeçalho; sem rota própria) | `btn-editar-planos-cupom-<id>`, `chip-plano-<plano>-cupom-<id>`, `dica-planos-cupom-<id>` | `src/components/SuperAdminOverview.tsx` | playwright: abrir aba Cupons, Editar planos, marcar Pro Anual, Concluir; recarregar e conferir |
+| Página da promoção (antes do login) | Quem chega por link com cupom promocional ativo (`?ref=`, `?cupom=` ou `/ref/<código>`) vê os planos com preço de tabela e preço com cupom, e segue para criar conta ou entrar | `/?ref=<código>` (só para visitante sem login) | `promo-landing`, `promo-codigo`, `promo-plano-<plano>`, `btn-promo-continuar`, `btn-promo-ja-tenho-conta` | `src/features/promo/PromoGate.tsx` (usado em `src/App.tsx`) | playwright: `?ref=` com cupom válido mostra a página; código inválido, de indicação pessoal ou ausente vai direto ao login |
 | EXEMPLO Autenticação | Entra na conta | `/login` | `input-email`, `input-password`, `btn-submit` | `src/features/auth/LoginForm.tsx` | playwright: fluxo de login |
 | EXEMPLO Projetos | Vê e cria projetos | `/dashboard/projects` | `project-card`, `btn-create-project` | `src/features/projects/ProjectList.tsx` | playwright: lista e criação |
 

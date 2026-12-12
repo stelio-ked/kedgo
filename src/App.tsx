@@ -54,6 +54,7 @@ import CalendarTab from "./components/CalendarTab";
 import SettingsTab from "./components/SettingsTab";
 import ChatTab from "./components/ChatTab";
 import LoginScreen from "./components/LoginScreen";
+import { PromoGate } from "./features/promo";
 import AdminDashboard from "./components/AdminDashboard";
 import FirstAccessOnboarding from "./components/FirstAccessOnboarding";
 import PWAInstallBanner from "./components/PWAInstallBanner";
@@ -2731,7 +2732,11 @@ export default function App() {
     return (
       <>
         <PWAInstallBanner />
-        <LoginScreen onLogin={handleLogin} onTravelerLogin={handleTravelerLogin} />
+        <PromoGate
+          renderLogin={({ startInRegister }) => (
+            <LoginScreen onLogin={handleLogin} onTravelerLogin={handleTravelerLogin} startInRegister={startInRegister} />
+          )}
+        />
       </>
     );
   }

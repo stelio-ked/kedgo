@@ -23,14 +23,16 @@ import KedGoLogo from "./KedGoLogo";
 interface LoginScreenProps {
   onLogin: (token: string, user: any) => void;
   onTravelerLogin: (email: string, linkedItineraries: any[], hasPassword?: boolean, isFirstAccess?: boolean) => void;
+  /** Abre já na aba de criar conta (usado pela página da promoção). */
+  startInRegister?: boolean;
 }
 
-export default function LoginScreen({ onLogin, onTravelerLogin }: LoginScreenProps) {
+export default function LoginScreen({ onLogin, onTravelerLogin, startInRegister = false }: LoginScreenProps) {
   // Mode selection: "planner" | "traveler"
   const [accessMode, setAccessMode] = useState<"planner" | "traveler">("planner");
 
   // Organizer state (Standard credentials)
-  const [isRegister, setIsRegister] = useState(false);
+  const [isRegister, setIsRegister] = useState(startInRegister);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");

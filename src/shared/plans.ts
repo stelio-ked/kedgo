@@ -8,6 +8,13 @@ export const PLAN_OPTIONS = [
 
 export type PlanId = (typeof PLAN_OPTIONS)[number]["id"];
 
+// Preço de tabela de cada plano, em reais (o servidor cobra os mesmos valores em centavos).
+export const PLAN_BASE_PRICES: Record<PlanId, number> = {
+  pass: 29.9,
+  annual: 79.9,
+  founders_lifetime: 149.9,
+};
+
 const VALID_IDS = new Set<string>(PLAN_OPTIONS.map((p) => p.id));
 
 // allowed_plans é guardado como texto separado por vírgula. Vazio/null = vale para todos.
