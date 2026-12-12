@@ -107,7 +107,7 @@ export function PromoGate({ renderLogin }: PromoGateProps) {
           ))}
 
           <ul className="space-y-1.5 text-xs text-slate-600 font-semibold">
-            <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Crie sua conta grátis.</li>
+            <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Crie sua conta grátis e teste por 15 dias.</li>
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> Escolha o plano na hora de assinar.</li>
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500 shrink-0" /> O desconto já vem aplicado.</li>
           </ul>
