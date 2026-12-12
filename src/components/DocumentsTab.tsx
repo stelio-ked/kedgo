@@ -26,6 +26,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { jsPDF } from "jspdf";
 import { canDeleteEntity, formatCostDate } from "../utils";
 import KedInsuranceBanner from "./KedInsuranceBanner";
+import { isAttachmentTooLarge, attachmentTooLargeMessage } from "../shared/uploadLimits";
 
 interface DocumentsTabProps {
   documents: TravelDocument[];
@@ -117,6 +118,11 @@ export default function DocumentsTab({
   };
 
   const processFile = (file: File) => {
+    if (isAttachmentTooLarge(file.size)) {
+      alert(attachmentTooLargeMessage(file.name));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
     setAttachedFileName(file.name);
     
     // Convert to Base64 so it can be saved in LocalStorage (Offline Persistence)

@@ -118,6 +118,9 @@ const getCleanSlatePayload = (user?: any) => {
   };
 };
 
+// Evita repetir o aviso de roteiro grande a cada salvamento automático.
+let warnedRoteiroGrande = false;
+
 function safeSetLocalStorage(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -2258,9 +2261,14 @@ export default function App() {
       });
 
       if (res.ok) {
+        warnedRoteiroGrande = false;
         localStorage.removeItem("kedgo_has_pending_offline_sync");
         localStorage.removeItem("kedgo_pending_sync_itinerary_id");
       } else {
+        if (res.status === 413 && !warnedRoteiroGrande) {
+          warnedRoteiroGrande = true;
+          alert("Seu roteiro ficou grande demais para ser salvo na nuvem. Remova algum documento pesado do Cofre e tente de novo.");
+        }
         safeSetLocalStorage("kedgo_has_pending_offline_sync", "true");
         safeSetLocalStorage("kedgo_pending_sync_itinerary_id", String(itId));
       }
