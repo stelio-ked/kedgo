@@ -18,6 +18,7 @@ import referralRouter from "./src/routes/referral.js";
 import planAccessRouter from "./src/routes/planAccess.js";
 import stripeRouter from "./src/routes/stripe.js";
 import feedbacksRouter from "./src/routes/feedbacks.js";
+import { applyBodyParsers } from "./src/middleware/bodyLimits.js";
 
 async function startServer() {
   if (pool) {
@@ -149,8 +150,7 @@ async function startServer() {
 
   // O webhook da Stripe precisa do corpo cru para conferir a assinatura: vem antes do express.json.
   app.use("/api/stripe/webhook", express.raw({ type: "application/json", limit: "1mb" }));
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  applyBodyParsers(app);
 
   // Health and Diagnostic Routes
   app.get("/api/health", (req, res) => {
