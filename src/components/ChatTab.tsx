@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Send, Paperclip, Mic, Image as ImageIcon, File as FileIcon, X, StopCircle, Lock, Users, Globe } from "lucide-react";
+import { Send, Paperclip, Mic, Image as ImageIcon, File as FileIcon, X, StopCircle, Lock, Users, Globe, ArrowLeft, Download } from "lucide-react";
 import { useChat } from "../hooks/useChat";
 import { Traveler } from "../types";
 
@@ -14,10 +14,20 @@ export default function ChatTab({
 }) {
   const { messages, typingUsers, isUploading, error, sendMessage, uploadFile, setTyping } = useChat(itineraryId, currentUser.name);
   const [inputText, setInputText] = useState("");
+  // Arquivo aberto dentro do chat (o app instalado não tem botão de voltar do navegador)
+  const [openedFile, setOpenedFile] = useState<{ url: string; name: string; type: string } | null>(null);
   const [recipientName, setRecipientName] = useState<string>("Todos");
   
   // Audio recording
   const [isRecording, setIsRecording] = useState(false);
+
+  // Esc fecha o arquivo aberto
+  useEffect(() => {
+    if (!openedFile) return;
+    const onEsc = (ev: KeyboardEvent) => { if (ev.code === "Escape") setOpenedFile(null); };
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
+  }, [openedFile]);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
 
@@ -461,16 +471,15 @@ export default function ChatTab({
                       ) : msg.fileType?.startsWith('audio/') ? (
                         <audio src={msg.fileData} controls className="w-full max-w-[250px] scale-90 origin-left" />
                       ) : (
-                        <a 
-                          href={msg.fileData} 
-                          target="_blank" 
-                          rel="noopener noreferrer" 
-                          download={msg.fileName} 
-                          className={`flex items-center gap-2 p-2 rounded-xl text-xs font-bold transition-all ${isMe ? 'bg-indigo-800 hover:bg-indigo-900 text-white' : 'bg-white hover:bg-slate-50 border border-slate-200'} `}
+                        <button
+                          type="button"
+                          data-testid="btn-abrir-arquivo-chat"
+                          onClick={() => setOpenedFile({ url: msg.fileData, name: msg.fileName, type: msg.fileType || "" })}
+                          className={`flex items-center gap-2 p-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${isMe ? 'bg-indigo-800 hover:bg-indigo-900 text-white' : 'bg-white hover:bg-slate-50 border border-slate-200'} `}
                         >
                           <FileIcon className="w-4 h-4 text-emerald-500" />
                           <span className="truncate max-w-[150px]">{msg.fileName}</span>
-                        </a>
+                        </button>
                       )}
                     </div>
                   )}
@@ -617,6 +626,45 @@ export default function ChatTab({
           </button>
         </div>
       </div>
+
+      {openedFile && (
+        <div
+          data-testid="modal-arquivo-chat"
+          className="fixed inset-0 z-[100] bg-slate-900/80 flex flex-col"
+          role="dialog"
+          aria-label={`Arquivo ${openedFile.name}`}
+        >
+          <div className="bg-white px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-200">
+            <button
+              type="button"
+              data-testid="btn-voltar-chat"
+              onClick={() => setOpenedFile(null)}
+              className="flex items-center gap-2 text-sm font-extrabold text-indigo-700 hover:text-indigo-900 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" /> Voltar ao chat
+            </button>
+            <span className="truncate text-xs font-bold text-slate-500 min-w-0">{openedFile.name}</span>
+            <a
+              href={openedFile.url}
+              download={openedFile.name}
+              data-testid="link-baixar-arquivo-chat"
+              className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 hover:text-emerald-900 shrink-0"
+            >
+              <Download className="w-4 h-4" /> Baixar
+            </a>
+          </div>
+          <div className="flex-1 bg-white">
+            {openedFile.type === "application/pdf" ? (
+              <iframe src={openedFile.url} title={openedFile.name} className="w-full h-full border-0" />
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <FileIcon className="w-10 h-10 text-slate-400" />
+                <p className="text-sm font-bold text-slate-600">Este tipo de arquivo não abre aqui. Use o botão Baixar.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
