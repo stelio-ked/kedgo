@@ -125,11 +125,7 @@ router.post("/create-checkout-session", authMiddleware, async (req: AuthRequest,
           isPromoCoupon = true;
           validatedDiscountCode = cleanCode;
           promoDiscountCents = promo.discountCents;
-
-          // Incrementar contador de uso do cupom
-          await db.update(promoCoupons)
-            .set({ usageCount: sql`${promoCoupons.usageCount} + 1` })
-            .where(eq(promoCoupons.code, cleanCode));
+          // O uso do cupom só é contado quando o pagamento é confirmado (activatePaidSession).
         }
       } catch {
         // Tabela pode não existir — fallback legado
@@ -234,6 +230,14 @@ async function activatePaidSession(session: Stripe.Checkout.Session): Promise<Ac
       .onConflictDoNothing()
       .returning({ sessionId: processedStripeSessions.sessionId });
     if (inserted.length === 0) return false;
+
+    // Conta o uso do cupom promocional (a sessão só chega aqui uma vez por pagamento).
+    const usedCode = String(session.metadata?.discountCode || "").trim().toUpperCase();
+    if (usedCode && session.metadata?.isDiscountApplied === "true") {
+      await tx.update(promoCoupons)
+        .set({ usageCount: sql`${promoCoupons.usageCount} + 1` })
+        .where(eq(promoCoupons.code, usedCode));
+    }
 
     if (planType === "founders_lifetime" || planType === "pro_lifetime") {
       await tx.update(users).set({ planType: "founders_lifetime", isLifetimePro: true }).where(eq(users.id, userId));
