@@ -74,4 +74,5 @@ Ordenados por gravidade. Todos foram lidos no código; os itens 1 a 4 precisam d
 - **Feito:** confirmação de pagamento endurecida (PR #10); `trust proxy` e Node 24 LTS (PR #11); `vercel.json` e `bun.lock` removidos (sem uso: o deploy é Docker no Easypanel e o CI usa npm).
 - **Sem ação:** `uploads/` está vazio, então não há arquivos de usuários a proteger por enquanto. Se o upload de arquivos voltar a ser usado, será preciso um volume persistente ou armazenamento de objetos.
 - **Em andamento:** contador de uso do cupom passa a subir no pagamento, em PR próprio.
-- **Adiado:** baseline de migrações do banco; limite de 50 MB no corpo das requisições JSON (precisa de investigação antes: quais rotas realmente recebem corpos grandes).
+- **Feito:** limite de corpo por rota: 1 MB por padrão; 15 MB nas rotas de foto e arquivo (chat e OCR); 50 MB só ao salvar o roteiro, que leva os documentos embutidos. As rotas grandes exigem login antes de ler o corpo.
+- **Adiado:** baseline de migrações do banco (precisa de um `pg_dump --schema-only` da produção, sem dados).
