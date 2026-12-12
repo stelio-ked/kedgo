@@ -60,6 +60,7 @@ export default function DocumentsTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>("all");
   const [showAddForm, setShowAddForm] = useState(false);
+  const addFormRef = useRef<HTMLFormElement>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [viewingDoc, setViewingDoc] = useState<TravelDocument | null>(null);
   const [isMaximized, setIsMaximized] = useState(false);
@@ -82,6 +83,15 @@ export default function DocumentsTab({
       setDocPassenger(defaultName);
     }
   }, [showAddForm, currentUser, currentUserTraveler]);
+
+  // No celular o formulário fica abaixo dos avisos do Cofre: leva a pessoa até ele ao abrir.
+  useEffect(() => {
+    if (!showAddForm) return;
+    const frame = requestAnimationFrame(() => {
+      addFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showAddForm]);
 
   // Drag and drop states
   const [isDragActive, setIsDragActive] = useState(false);
@@ -777,10 +787,12 @@ export default function DocumentsTab({
           {/* Add Document Pop-in Form */}
           {showAddForm && (
             <motion.form 
+              ref={addFormRef}
+              data-testid="form-novo-documento"
               initial={{ scale: 0.98, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               onSubmit={handleSubmit}
-              className="bg-white border border-slate-200 rounded-3xl p-5 shadow-lg space-y-4"
+              className="bg-white border border-slate-200 rounded-3xl p-5 shadow-lg space-y-4 scroll-mt-24"
             >
               <div className="flex justify-between items-center pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-1 text-slate-800">
