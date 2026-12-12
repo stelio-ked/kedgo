@@ -16,7 +16,7 @@
 | Autenticação | E-mail e senha (`bcryptjs`), JWT de 7 dias (`jsonwebtoken`) e login com Google via Firebase. Limitador de tentativas nas rotas de login. |
 | E-mail | Nodemailer com SMTP (Hostinger) ou Gmail. |
 | Arquivos | Upload com Multer em disco local (`uploads/`), servido por `express.static`. |
-| Build e execução | `Dockerfile` com `node:20-alpine`, `npm install --legacy-peer-deps` e `npm start` (`dist/server.cjs`). Há ainda um `vercel.json` e dois lockfiles (`package-lock.json` e `bun.lock`) sem uso no deploy atual. |
+| Build e execução | `Dockerfile` com `node:24-alpine`, `npm install --legacy-peer-deps` e `npm start` (`dist/server.cjs`). O lockfile único é o `package-lock.json`. |
 | Qualidade | CI com lint (`tsc --noEmit`), gitleaks e testes só de `src/shared/**` (catraca do kit). O resto do código não tem teste automatizado. E2E dos cupons em `scripts/e2e-cupons.ts`, contra banco local. |
 
 **O que funciona bem e deve ser mantido:** o produto está em produção, cobra de verdade (compra real validada em 10/12/2026) e tem uma única base de código, simples de publicar. Nada aqui pede troca de stack.
@@ -67,3 +67,11 @@ Ordenados por gravidade. Todos foram lidos no código; os itens 1 a 4 precisam d
 - [ ] Aprovar a subida do Node para 24 LTS (exige build e teste local antes do merge).
 - [ ] Decidir se `vercel.json` e `bun.lock` podem ser removidos (o deploy atual é Docker no Easypanel).
 - [ ] Decidir quando o produto passará a ter mais de uma instância; antes disso, chat e cache precisam sair da memória do processo.
+
+## Andamento (12/12/2026)
+
+- **Opção A aprovada** e em execução.
+- **Feito:** confirmação de pagamento endurecida (PR #10); `trust proxy` e Node 24 LTS (PR #11); `vercel.json` e `bun.lock` removidos (sem uso: o deploy é Docker no Easypanel e o CI usa npm).
+- **Sem ação:** `uploads/` está vazio, então não há arquivos de usuários a proteger por enquanto. Se o upload de arquivos voltar a ser usado, será preciso um volume persistente ou armazenamento de objetos.
+- **Em andamento:** contador de uso do cupom passa a subir no pagamento, em PR próprio.
+- **Adiado:** baseline de migrações do banco; limite de 50 MB no corpo das requisições JSON (precisa de investigação antes: quais rotas realmente recebem corpos grandes).
