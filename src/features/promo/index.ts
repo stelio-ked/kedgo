@@ -1,0 +1,1 @@
+export { PromoGate } from "./PromoGate";

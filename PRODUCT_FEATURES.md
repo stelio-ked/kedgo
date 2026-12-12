@@ -36,6 +36,7 @@ KedGo! ajuda grupos de viajantes (ou uma pessoa só) a planejar, organizar e aco
 - **O que vê e faz:** dois perfis. O **Organizador** entra com Google ou com e-mail e senha, ou cria uma conta. O **Viajante Vinculado** digita só o e-mail e vê as viagens em que foi incluído. A tela avisa que o organizador precisa ter cadastrado esse e-mail. Há também um aviso para instalar o app no celular.
 - **Resultado:** a pessoa cai direto na sua viagem. Quem ainda não tem viagem vê a tela de primeiro acesso (veja a próxima feature).
 - **Experiência:** a sessão continua aberta ao recarregar a página. ⚠ Confirmar o fluxo de ativação da conta por e-mail e o de recuperação de senha, que não foram vistos.
+- **Página da promoção:** quem chega por um link com cupom promocional ativo (por exemplo, o link da bio com o código) vê antes do login uma página com os planos em que o cupom vale, o preço de tabela e o preço com desconto. O botão **Criar conta e aproveitar** leva ao cadastro e **Já tenho conta** leva à entrada. O desconto é aplicado sozinho no momento de assinar. Se o cupom estiver pausado, não existir ou for um código de indicação de pessoa, a pessoa vai direto ao login. A página some quando o cupom é pausado no painel Super Admin.
 
 ### Criar a primeira viagem
 
